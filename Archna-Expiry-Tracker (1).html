@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product Expiry Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f2fa;color:#201a33;line-height:1.5}
+header{background:linear-gradient(110deg,#4a148c,#c2185b 60%,#ef6c00);text-align:center;padding:20px 16px;position:sticky;top:0;z-index:5;box-shadow:0 4px 16px #0003}
+header h1{display:inline-block;background:#ffe14d;color:#4a0d5c;font-size:clamp(2rem,8vw,3rem);padding:2px 34px;border-radius:50px;letter-spacing:2px;box-shadow:0 0 22px #ffe14daa}
+header p{color:#fff;margin-top:6px;font-weight:600}
+main{max-width:1000px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 3px 14px #3a1c6e18}
+h2{font-size:1.15rem;margin-bottom:10px}
+label{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px}
+input,select{width:100%;padding:11px;border:2px solid #ddd6ee;border-radius:10px;font:inherit;background:#fff;color:inherit}
+input:focus,select:focus{outline:none;border-color:#7b1fa2}
+button,.btn{border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:700;background:#6a1b9a;color:#fff;cursor:pointer}
+button.alt,.btn{background:#ece6f7;color:#4a148c}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1;min-width:190px}
+#ean{font-size:1.4rem;letter-spacing:2px}
+#msg{margin-top:10px;font-weight:600;min-height:1.5em}
+.product{display:grid;grid-template-columns:200px 1fr;gap:18px}
+.photo{height:200px;border-radius:12px;background:#f4f2fa;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#777;text-align:center}
+.photo img{width:100%;height:100%;object-fit:contain}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+.status{padding:12px;border-radius:10px;font-weight:700;text-align:center;font-size:1.1rem}
+.red{background:#ffe0e0;color:#a30000}.orange{background:#ffedd1;color:#8a4600}.green{background:#dff5e1;color:#13651f}.grey{background:#eee;color:#555}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat{border-radius:14px;padding:12px;text-align:center;font-weight:600}
+.stat b{display:block;font-size:1.7rem}
+.item{display:grid;grid-template-columns:70px 1fr auto;gap:12px;align-items:center;border:1px solid #e8e3f4;border-radius:12px;padding:10px;margin-top:10px}
+.item .photo{height:70px;font-size:.7rem}
+.item h3{font-size:1rem;overflow-wrap:anywhere}
+.item small{color:#5d5673;display:block}
+.badge{display:inline-block;border-radius:20px;padding:2px 12px;font-size:.85rem;font-weight:700;margin-top:4px}
+.actions{display:flex;flex-direction:column;gap:6px}
+.actions button{padding:6px 12px;font-size:.85rem}
+[hidden]{display:none!important}
+#login{max-width:420px;margin:30px auto;padding:0 16px}
+#login .card>*{margin-bottom:12px}
+#login button{width:100%}
+#logout{background:#fff;color:#4a148c;padding:6px 16px;margin-top:8px}
+.emp{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e8e3f4;padding:8px 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.tabs button{background:#fff;color:#4a148c;border:2px solid #6a1b9a}
+.tabs button.on{background:#6a1b9a;color:#fff}
+.task{border:1px solid #e8e3f4;border-left:6px solid #ffa726;border-radius:12px;padding:12px;margin-top:10px}
+.task.done{border-left-color:#2e7d32;background:#f6fcf6}
+.task h3{font-size:1rem;overflow-wrap:anywhere}
+.task small{display:block;color:#5d5673;overflow-wrap:anywhere}
+.task .photo{height:100px;width:140px;margin-top:8px;cursor:zoom-in}
+.task .row,.task input{margin-top:8px}
+.task .btn{margin:0}
+button:disabled{opacity:.5;cursor:not-allowed}
+progress{width:100%;height:16px;accent-color:#2e7d32}
+#taskMsg{position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;background:#201a33;color:#fff;border-radius:10px;padding:12px;z-index:40;text-align:center;font-weight:600}
+#taskMsg:empty{display:none}
+#viewer{position:fixed;inset:0;background:#000e;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+#viewer img{max-width:100%;max-height:100%}
+#camera{position:fixed;inset:0;background:#000;color:#fff;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+#camVideo{width:100%;max-width:640px;max-height:52vh;background:#111}
+#viewer video{max-width:100%;max-height:100%}
+#viewerClose{position:absolute;top:12px;right:12px;background:#fff;color:#4a148c;padding:8px 14px}
+.task progress{height:12px;margin-top:8px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:10px}
+.thumb{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#f4f2fa;border:1px solid #e8e3f4;cursor:zoom-in;display:flex;align-items:center;justify-content:center}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb b{position:absolute;left:3px;top:3px;background:#000a;color:#fff;border-radius:6px;font-size:.7rem;padding:0 5px}
+.thumb .x{position:absolute;right:2px;top:2px;background:#fffe;color:#a30000;border-radius:50%;width:22px;height:22px;padding:0;line-height:22px;font-size:.75rem}
+.rackbox{margin-top:10px;padding:10px;border:1px dashed #6a1b9a;border-radius:10px;background:#faf7ff}
+.rackbox input{margin-top:4px}
+.rackhead{margin-top:12px;font-weight:700;color:#4a148c;border-bottom:2px solid #e8e3f4;padding-bottom:4px}
+#camRackBox{width:100%;max-width:640px;text-align:left}
+#camRackBox input{margin-top:4px}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e8e3f4;padding:8px 0}
+.vrow .row{margin-top:0}
+#incBanner{width:100%;margin-bottom:12px;cursor:pointer;border:2px solid #a30000;text-align:center}
+@media(max-width:620px){header{position:static}.product,.fields{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.item{grid-template-columns:60px 1fr}.item .photo{height:60px}.actions{grid-column:1/-1;flex-direction:row}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="who">🔐 Login</h1>
+  <p>Product Expiry Tracker • <span id="today"></span></p>
+  <p id="userInfo"></p>
+  <button type="button" id="logout" hidden>🚪 Logout</button>
+</header>
+<div id="login">
+  <form class="card" id="loginForm">
+    <h2>Employee Login</h2>
+    <div><label for="code">Employee code</label><input id="code" inputmode="numeric" autocomplete="off" required></div>
+    <div><label for="pass">Password</label><input type="password" id="pass" autocomplete="off" required></div>
+    <label><input type="checkbox" id="showPass" style="width:auto"> Password dikhayein</label>
+    <button>Login karein</button>
+    <div id="loginMsg" role="alert"></div>
+  </form>
+</div>
+<main id="app" hidden>
+  <nav class="tabs">
+    <button type="button" id="btnExpiry" class="on" aria-pressed="true">📦 Expiry Check</button>
+    <button type="button" id="btnTasks" aria-pressed="false">✅ Daily Task <span id="taskCount"></span></button>
+  </nav>
+  <button type="button" id="incBanner" class="status red" hidden></button>
+  <div id="tabExpiry">
+  <section class="card" id="admin" hidden>
+    <h2>👥 Employees (sirf Admin)</h2>
+    <form id="empForm" class="row">
+      <div class="grow"><input id="empName" placeholder="Naam" aria-label="Employee naam" required></div>
+      <div class="grow"><input id="empCode" inputmode="numeric" placeholder="Employee code" aria-label="Naya employee code" required></div>
+      <div class="grow"><input id="empPass" placeholder="Password" aria-label="Naya password" autocomplete="off" required></div>
+      <button>➕ Add karein</button>
+    </form>
+    <div id="empMsg" role="status"></div>
+    <h2 style="margin-top:14px">📋 Store ki product list (CSV)</h2>
+    <p><small>Pehla column EAN, doosra column product ka poora naam.</small></p>
+    <label class="btn" style="display:inline-block">⬆️ CSV upload<input type="file" id="masterFile" accept=".csv,.txt" hidden></label>
+    <div id="masterMsg" role="status"></div>
+    <div id="empList"></div>
+  </section>
+  <section class="card">
+    <h2>🔎 EAN / Barcode number daalein</h2>
+    <form id="searchForm" class="row">
+      <div class="grow"><input id="ean" inputmode="numeric" autocomplete="off" placeholder="8901234567890" aria-label="EAN number"></div>
+      <button>Search</button>
+      <label class="btn" id="scanBtn" hidden style="margin:0">📷 Barcode photo<input type="file" id="scanFile" accept="image/*" capture="environment" hidden></label>
+    </form>
+    <div id="msg" role="status"></div>
+    <div class="row" id="verify" hidden style="margin-top:8px">
+      <a class="btn" id="google" target="_blank" rel="noopener" style="text-decoration:none">🌐 Google par jaanchein</a>
+      <a class="btn" href="https://www.gs1.org/services/verified-by-gs1" target="_blank" rel="noopener" style="text-decoration:none">✔️ GS1 par jaanchein (number likhein)</a>
+    </div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <div class="product">
+      <div>
+        <div class="photo" id="preview"></div>
+        <label class="btn" style="display:block;text-align:center;margin-top:8px">🖼️ Apni photo lagayein<input type="file" id="photoFile" accept="image/*" hidden></label>
+      </div>
+      <form id="saveForm" class="fields">
+        <div class="full"><label for="name">Product ka poora naam</label><input id="name" required></div>
+        <div><label for="mfg">MFG date (optional)</label><input type="date" id="mfg"></div>
+        <div><label for="months">Best before (mahine, optional)</label><input type="number" id="months" min="1" max="240" placeholder="jaise 6"></div>
+        <div><label for="expiry">⏰ Expiry date</label><input type="date" id="expiry" required></div>
+        <div><label for="qty">Quantity (pieces)</label><input type="number" id="qty" min="1" value="1" required></div>
+        <div class="full status grey" id="lastInfo" hidden></div>
+        <div class="full status grey" id="liveStatus">Pack par likhi expiry date daalein</div>
+        <div class="full row"><button id="saveBtn">💾 Save karein</button><button type="button" class="alt" id="cancel">Cancel</button></div>
+      </form>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stat grey"><b id="sAll">0</b>Total entries</div>
+    <div class="stat red"><b id="sRed">0</b>Expired</div>
+    <div class="stat orange"><b id="sOrange">0</b>30 din ke andar</div>
+    <div class="stat green"><b id="sGreen">0</b>Safe</div>
+  </div>
+
+  <section class="card">
+    <h2>📦 Saved products (jaldi expire hone wale upar)</h2>
+    <div class="row">
+      <div class="grow"><input id="find" placeholder="Naam ya EAN se dhundein" aria-label="Search saved products"></div>
+      <div><select id="filter" aria-label="Filter"><option value="">Sab</option><option value="red">Expired</option><option value="orange">Jaldi expire</option><option value="green">Safe</option></select></div>
+    </div>
+    <div id="list"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="alt" id="csv">⬇️ Excel (CSV)</button>
+      <button class="alt" id="backup">🗂️ Backup (Task + Expiry)</button>
+      <label class="btn" style="margin:0">♻️ Restore<input type="file" id="restore" accept=".json" hidden></label>
+    </div>
+  </section>
+  </div>
+
+  <div id="tabTasks" hidden>
+    <section class="card">
+      <h2>✅ Daily Task</h2>
+      <div class="row">
+        <div class="grow"><label for="taskDate">Tareekh</label><input type="date" id="taskDate"></div>
+        <div class="grow" id="taskPersonBox" hidden><label for="taskPerson">Employee</label><select id="taskPerson"></select></div>
+      </div>
+      <div id="taskStatus" class="status grey" style="margin-top:10px" role="status"></div>
+      <progress id="taskBar" max="100" value="0" aria-label="Task progress" style="margin-top:10px"></progress>
+      <p id="taskSummary" style="font-weight:700;margin:6px 0 0"></p>
+    </section>
+    <section class="card" id="teamBox" hidden>
+      <h2>👥 Team report</h2>
+      <p id="teamSummary" style="font-weight:700"></p>
+      <p><small>Sirf is phone par save ya Restore kiya hua data dikhta hai. 0 ka matlab ye zaroori nahi ki kaam nahi hua.</small></p>
+      <div id="team"></div>
+    </section>
+    <div id="taskGroups"></div>
+    <section class="card" id="legacyBox" hidden>
+      <h2>🧹 Purane task ka data</h2>
+      <p id="legacyText"></p>
+      <button type="button" class="alt" id="legacyClean">🗑️ Purana data hatayein</button>
+    </section>
+    <section class="card">
+      <button type="button" class="alt" id="taskBackup">🗂️ Backup (Task + Expiry)</button>
+      <p><small>Backup me pichle 7 din ki photo jaati hain. Video ki sirf ginti jaati hai, video file nahi.</small></p>
+      <p><small id="storageInfo"></small></p>
+    </section>
+  </div>
+</main>
+<div id="taskMsg" role="status"></div>
+<div id="camera" hidden role="dialog" aria-label="Camera">
+  <h2 id="camTitle"></h2>
+  <p id="camCount" style="font-weight:700"></p>
+  <div id="camRackBox" hidden><label for="camRack">🗄️ Rack / Gondola ka naam</label><input type="text" id="camRack" maxlength="40" list="rackList" placeholder="jaise Rack 1, Gondola A" autocomplete="off"></div>
+  <video id="camVideo" autoplay playsinline muted></video>
+  <p id="recTime" style="font-weight:700;min-height:1.5em"></p>
+  <div class="row"><button type="button" id="camShoot" disabled>📸 Photo khinchein</button><button type="button" class="alt" id="camClose">✔ Band karein</button></div>
+</div>
+<datalist id="rackList"></datalist>
+<input type="file" id="liveShot" accept="image/*" capture="environment" hidden>
+<div id="viewer" hidden><img id="viewerImg" alt="Badi photo"><video id="viewerVideo" controls playsinline hidden></video><button type="button" id="viewerClose">✖ Band karein</button></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'archna_items_v1', CAT = 'archna_catalog_v1';
+const SOURCES = ['openfoodfacts','openbeautyfacts','openproductsfacts','openpetfoodfacts'];
+
+function load(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e) { return d; } }
+function store(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } }
+
+let items = load(KEY, []), catalog = load(CAT, {});
+
+/* ---------- Login ---------- */
+const BASE_USERS = [
+  {code:'6099', pass:'RJ123', name:'Admin', admin:true},
+  {code:'6001', pass:'RJ12', name:'Archna'},
+  {code:'6002', pass:'RJ34', name:'Saima'},
+  {code:'6003', pass:'RJ56', name:'Annu'},
+  {code:'6004', pass:'RJ78', name:'Sajiya'}
+];
+const EMP = 'archna_employees_v1', SESSION = 'archna_session_v1';
+let extra = load(EMP, []), user = null;
+const allUsers = () => BASE_USERS.concat(extra);
+const cleanPass = v => v.replace(/\s/g,'').toUpperCase();
+function session(v){ try { if (v === undefined) return sessionStorage.getItem(SESSION); if (v) sessionStorage.setItem(SESSION, v); else sessionStorage.removeItem(SESSION); } catch(e) { return null; } }
+function enter(u){
+  user = u; session(u.code);
+  $('who').textContent = u.name; $('userInfo').textContent = 'Employee code: ' + u.code;
+  $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false;
+  $('admin').hidden = !u.admin; if (u.admin) renderEmployees();
+  render(); initTasks();
+}
+function renderEmployees(){
+  const list = $('empList'); list.textContent = '';
+  allUsers().filter(u => !u.admin).forEach(u => {
+    const row = el('div','','emp'); row.appendChild(el('span', u.name + ' • Code: ' + u.code));
+    if (extra.includes(u)) {
+      const b = el('button','Hatayein','alt'); b.type = 'button';
+      b.onclick = () => { if (confirm(u.name + ' ko hatayein?')) { extra = extra.filter(x => x !== u); store(EMP, extra); renderEmployees(); } };
+      row.appendChild(b);
+    }
+    list.appendChild(row);
+  });
+}
+
+/* Har employee ko sirf apna data, Admin ko is phone ka sara data */
+const ownerOf = i => i.owner || (String(i.by || '').match(/\((\d+)\)$/) || [])[1] || '';
+const mine = i => !!user && (user.admin || ownerOf(i) === user.code);
+const visible = () => items.filter(mine);
+const MASTER = 'archna_master_v1';
+let master = load(MASTER, {});
+/* CSV ki ek line ko columns me todna */
+function columns(line, sep){
+  const out = []; let cur = '', quoted = false;
+  for (let k = 0; k < line.length; k++) {
+    const ch = line[k];
+    if (quoted) { if (ch === '"' && line[k+1] === '"') { cur += '"'; k++; } else if (ch === '"') quoted = false; else cur += ch; }
+    else if (ch === '"' && cur === '') quoted = true;
+    else if (ch === sep) { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur); return out.map(v => v.trim());
+}
+function readList(text){
+  const found = {}; let skipped = 0;
+  text.replace(/^\ufeff/,'').split(/\r?\n/).filter(l => l.trim()).forEach(l => {
+    const sep = l.includes('\t') ? '\t' : /^\s*"?\d+"?\s*;/.test(l) ? ';' : ',';
+    const [code, name] = columns(l, sep);
+    if (/^\d{8,14}$/.test(code) && name) found[code] = name; else skipped++;
+  });
+  return {found, skipped};
+}
+function known(code){ return catalog[user.code + ':' + code] || visible().filter(i => i.ean === code).pop(); }
+
+let current = null, editId = null, photo = '', request = 0, timer;
+
+/* ---------- Date helpers ---------- */
+const pad = n => String(n).padStart(2,'0');
+function todayISO(){ const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function utc(s){ const [y,m,d] = s.split('-').map(Number); return Date.UTC(y,m-1,d); }
+function daysLeft(s){ return Math.round((utc(s) - utc(todayISO())) / 86400000); }
+function nice(s){ return new Date(utc(s)).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}); }
+function addMonths(s, n){
+  const [y,m,d] = s.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m-1+n+1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m-1+n, Math.min(d,last))).toISOString().slice(0,10);
+}
+/* jaise: Tuesday, 01 Dec 2026, 05:07 am */
+function when(t){
+  const d = new Date(t || NaN);
+  if (isNaN(d)) return 'Record nahi hai';
+  return d.toLocaleString('en-IN',{weekday:'long',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
+}
+/* is EAN ki sabse nayi save entry (sirf jo is user ko dikh sakti hai) */
+function lastSaved(code){ return visible().filter(i => i.ean === code && i.savedAt).sort((a,b) => String(a.savedAt).localeCompare(String(b.savedAt))).pop(); }
+const fixName = t => String(t).replace('Sayma (6002)', 'Saima (6002)');
+function status(s){
+  const n = daysLeft(s);
+  if (n < 0)  return {c:'red', t:'❌ Expired – ' + (-n) + ' din pehle'};
+  if (n === 0) return {c:'orange', t:'⚠️ Aaj aakhri din hai'};
+  if (n <= 30) return {c:'orange', t:'⚠️ ' + n + ' din baaki'};
+  return {c:'green', t:'✅ ' + n + ' din baaki'};
+}
+
+/* ---------- UI helpers ---------- */
+function el(tag, text, cls){ const e = document.createElement(tag); if(text) e.textContent = text; if(cls) e.className = cls; return e; }
+function showPhoto(box, src, alt){
+  box.textContent = '';
+  if (!src) { box.textContent = 'Photo nahi hai'; return; }
+  const img = el('img'); img.alt = alt || 'Product photo';
+  img.onerror = () => { box.textContent = 'Photo load nahi hui'; };
+  img.src = src; box.appendChild(img);
+}
+function say(t){ $('msg').textContent = t; }
+function validCheckDigit(c){
+  const d = c.split('').map(Number), check = d.pop();
+  const sum = d.reverse().reduce((a,n,i) => a + n * (i % 2 ? 1 : 3), 0);
+  return (10 - sum % 10) % 10 === check;
+}
+
+/* ---------- Lookup ---------- */
+async function fetchOne(site, code){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch('https://world.' + site + '.org/api/v2/product/' + code + '.json?fields=product_name,product_name_en,brands,quantity,image_front_url,image_url', {signal: ctl.signal});
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (j.status !== 1 || !j.product) return null;
+    const p = j.product, base = p.product_name || p.product_name_en || '';
+    const brand = (p.brands || '').split(',')[0].trim();
+    const parts = [];
+    if (brand && !base.toLowerCase().includes(brand.toLowerCase())) parts.push(brand);
+    if (base) parts.push(base);
+    if (base && p.quantity) parts.push(p.quantity);
+    return {name: parts.join(' '), photo: p.image_front_url || p.image_url || ''};
+  } finally { clearTimeout(t); }
+}
+
+function openForm(code, data, item){
+  current = code; editId = item ? item.id : null; photo = data.photo || '';
+  $('saveForm').reset();
+  $('name').value = data.name || '';
+  if (item) { $('expiry').value = item.expiry; $('mfg').value = item.mfg || ''; $('months').value = item.months || ''; $('qty').value = item.qty; }
+  $('saveBtn').textContent = item ? '✏️ Update karein' : '💾 Save karein';
+  showPhoto($('preview'), photo, data.name);
+  const last = item || lastSaved(code);
+  $('lastInfo').hidden = !last;
+  if (last) $('lastInfo').textContent = '🕒 Last save: ' + when(last.savedAt) + (last.by ? ' • ' + fixName(last.by) : '');
+  updateLive(); $('result').hidden = false;
+}
+
+async function search(){
+  clearTimeout(timer); $('verify').hidden = true;
+  const code = $('ean').value.replace(/\s/g,'');
+  const id = ++request;
+  $('result').hidden = true;
+  if (!/^\d{8,14}$/.test(code)) { say('⚠️ 8 se 14 digit ka sahi number daalein.'); return; }
+  const warn = validCheckDigit(code) ? '' : ' (Dhyan dein: check digit match nahi hua, number dobara dekh lein.)';
+  $('google').href = 'https://www.google.com/search?q=' + encodeURIComponent(code); $('verify').hidden = false;
+  const rec = known(code), listed = master[code];
+  if (listed) {
+    openForm(code, {name: listed, photo: rec ? rec.photo : ''});
+    say('✅ Source: Store ki product list. Pack se naam milayein aur expiry date daalein.' + warn);
+    if (!rec || !rec.photo) {
+      /* naam list ka hi rahega, online se sirf photo */
+      for (const site of SOURCES) {
+        let r = null; try { r = await fetchOne(site, code); } catch(e) {}
+        if (id !== request || current !== code || $('result').hidden) return;
+        if (r && r.photo) { if (!photo) { photo = r.photo; showPhoto($('preview'), photo, listed); say('✅ Naam: Store ki list • Photo: ' + site + ' (pack se milayein).' + warn); } return; }
+      }
+    }
+    return;
+  }
+  if (rec) { openForm(code, rec); say('✅ Source: Aapka saved record. Pack se milayein aur expiry date daalein.' + warn); return; }
+  say('⏳ Product dhoondh rahe hain...');
+  let found = null, failed = false;
+  for (const site of SOURCES) {
+    try { const r = await fetchOne(site, code); if (r && (r.name || r.photo)) { found = r; found.site = site; break; } }
+    catch(e) { failed = true; }
+    if (id !== request) return;
+  }
+  if (id !== request) return;
+  openForm(code, found || {});
+  if (found) say('✅ Source: ' + found.site + ' (public database, galti ho sakti hai). Pack se milayein aur expiry date daalein.' + warn);
+  else if (failed) say('📡 Online database se connect nahi ho paya. Internet check karke Search dabayein, ya naam khud likhein.' + warn);
+  else say('ℹ️ Ye product online database me nahi hai. Naam aur photo ek baar daalein, agli baar apne aap aayega.' + warn);
+}
+
+$('loginForm').onsubmit = e => {
+  e.preventDefault();
+  const c = $('code').value.trim(), p = cleanPass($('pass').value);
+  const u = allUsers().find(x => x.code === c && cleanPass(x.pass) === p);
+  if (!u) { $('loginMsg').textContent = '❌ Employee code ya password galat hai.'; $('pass').value = ''; return; }
+  $('loginMsg').textContent = ''; $('loginForm').reset(); $('pass').type = 'password'; enter(u);
+};
+$('showPass').onchange = () => { $('pass').type = $('showPass').checked ? 'text' : 'password'; };
+/* reload se adhoora form, search aur purane message sab saaf ho jate hain */
+$('logout').onclick = () => { session(null); location.reload(); };
+$('empForm').onsubmit = e => {
+  e.preventDefault(); if (!user || !user.admin) return;
+  const name = $('empName').value.trim(), code = $('empCode').value.trim(), pass = cleanPass($('empPass').value);
+  if (!name || !/^\d{3,10}$/.test(code) || pass.length < 4) { $('empMsg').textContent = '⚠️ Naam, 3-10 digit code aur kam se kam 4 akshar ka password daalein.'; return; }
+  if ((items.some(i => ownerOf(i) === code) || taskOwners.has(code)) && !allUsers().some(x => x.code === code)) { $('empMsg').textContent = '⚠️ Is code ki purani entries hain. Naya code chunein.'; return; }
+  if (allUsers().some(x => x.code === code)) { $('empMsg').textContent = '⚠️ Ye employee code pehle se hai.'; return; }
+  extra.push({name, code, pass});
+  $('empMsg').textContent = store(EMP, extra) ? '✅ ' + name + ' add ho gaye.' : '⚠️ Browser me save nahi hua.';
+  $('empForm').reset(); renderEmployees();
+};
+
+$('masterFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !user || !user.admin) return;
+  const r = readList(await f.text()), n = Object.keys(r.found).length;
+  if (!n) { $('masterMsg').textContent = '⚠️ Koi sahi line nahi mili. EAN poora number ho (8.9E+12 jaisa nahi).'; return; }
+  const next = Object.assign({}, master, r.found);
+  if (!store(MASTER, next)) { $('masterMsg').textContent = '⚠️ List save nahi hui. Shayad file bahut badi hai.'; return; }
+  master = next;
+  $('masterMsg').textContent = '✅ ' + n + ' products jud gaye. Chhodi gayi lines (heading samet): ' + r.skipped;
+};
+
+$('searchForm').onsubmit = e => { e.preventDefault(); search(); };
+$('ean').oninput = () => {
+  clearTimeout(timer); request++; $('result').hidden = true; $('verify').hidden = true; say('');
+  const c = $('ean').value.replace(/\s/g,'');
+  /* 13 digit par jaldi, 8/12/14 par thoda rukkar auto search */
+  if (/^\d+$/.test(c) && [8,12,13,14].includes(c.length)) timer = setTimeout(search, c.length === 13 ? 500 : 1500);
+};
+
+/* Barcode from camera photo (supported browsers only) */
+if ('BarcodeDetector' in window) {
+  $('scanBtn').hidden = false;
+  $('scanFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const found = await new BarcodeDetector({formats:['ean_13','ean_8','upc_a']}).detect(await createImageBitmap(f));
+      if (!found.length) return say('⚠️ Barcode padh nahi paye. Saaf photo lein ya number type karein.');
+      $('ean').value = found[0].rawValue; search();
+    } catch(err) { say('⚠️ Is phone/browser me scan nahi chala. Number type karein.'); }
+  };
+}
+
+/* Own photo, resized so that storage does not fill up quickly */
+$('photoFile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 360 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = img.width*k; c.height = img.height*k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    photo = c.toDataURL('image/jpeg', .75); showPhoto($('preview'), photo); URL.revokeObjectURL(url);
+  };
+  img.onerror = () => say('⚠️ Ye photo khul nahi payi.');
+  img.src = url;
+};
+
+/* ---------- Form ---------- */
+function updateLive(){
+  const v = $('expiry').value, box = $('liveStatus');
+  if (!v) { box.className = 'full status grey'; box.textContent = 'Pack par likhi expiry date daalein'; return; }
+  const s = status(v); box.className = 'full status ' + s.c; box.textContent = nice(v) + ' • ' + s.t;
+}
+function fromMfg(){
+  const m = $('mfg').value, n = Number($('months').value);
+  if (m && Number.isInteger(n) && n > 0 && n <= 240) $('expiry').value = addMonths(m, n);
+  updateLive();
+}
+$('mfg').oninput = $('months').oninput = fromMfg;
+$('expiry').oninput = updateLive;
+$('cancel').onclick = () => { $('result').hidden = true; say(''); };
+
+$('saveForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  if (!name) return say('⚠️ Product ka naam likhein.');
+  if ($('mfg').value && $('expiry').value < $('mfg').value) return say('⚠️ Expiry date MFG date se pehle nahi ho sakti.');
+  const prev = items.find(x => x.id === editId);
+  const item = {owner: prev ? ownerOf(prev) : user.code, id: editId || Date.now().toString(36) + Math.random().toString(36).slice(2,6), ean: current, name, photo,
+    by: user.name + ' (' + user.code + ')', mfg: $('mfg').value, months: $('months').value, expiry: $('expiry').value, savedAt: new Date().toISOString(), qty: Number($('qty').value)};
+  items = items.filter(x => x.id !== item.id).concat(item);
+  catalog[user.code + ':' + current] = {name, photo};
+  const a = store(KEY, items), b = store(CAT, catalog);
+  $('result').hidden = true; $('ean').value = ''; render();
+  say(a && b ? '✅ Save ho gaya!' : '⚠️ Browser me save nahi hua. Page band karne se pehle Backup dabayein.');
+  $('ean').focus();
+};
+
+/* ---------- List ---------- */
+function render(){
+  $('today').textContent = 'Aaj: ' + nice(todayISO());
+  const counts = {red:0, orange:0, green:0};
+  const own = visible();
+  own.forEach(i => counts[status(i.expiry).c]++);
+  $('sAll').textContent = own.length; $('sRed').textContent = counts.red;
+  $('sOrange').textContent = counts.orange; $('sGreen').textContent = counts.green;
+  const q = $('find').value.toLowerCase(), f = $('filter').value, list = $('list');
+  list.textContent = '';
+  const shown = own.filter(i => (i.name.toLowerCase().includes(q) || i.ean.includes(q)) && (!f || status(i.expiry).c === f))
+    .sort((a,b) => a.expiry.localeCompare(b.expiry));
+  if (!shown.length) { const p = el('p', own.length ? 'Koi product nahi mila.' : 'Abhi koi product save nahi hai. Upar EAN number daalein.'); p.style.marginTop = '12px'; list.appendChild(p); return; }
+  shown.forEach(i => {
+    const s = status(i.expiry), row = el('div','', 'item'), pic = el('div','', 'photo'), info = el('div'), act = el('div','', 'actions');
+    showPhoto(pic, i.photo, i.name);
+    info.append(el('h3', i.name), el('small', 'EAN: ' + i.ean + ' • Qty: ' + i.qty), el('small', 'Expiry: ' + nice(i.expiry)), el('small', '🕒 Last save: ' + when(i.savedAt)), el('small', 'Aakhri entry: ' + fixName(i.by || '—')), el('span', s.t, 'badge ' + s.c));
+    const edit = el('button','✏️ Expiry badlein','alt'), del = el('button','🗑️ Delete','alt');
+    edit.onclick = () => { request++; clearTimeout(timer); $('ean').value = i.ean; openForm(i.ean, i, i); say('Expiry date badal kar Update dabayein.'); $('result').scrollIntoView({behavior:'smooth', block:'center'}); };
+    del.onclick = () => { if (confirm('Delete karein: ' + i.name + '?')) { items = items.filter(x => x.id !== i.id); store(KEY, items); if (editId === i.id) $('result').hidden = true; render(); } };
+    act.append(edit, del); row.append(pic, info, act); list.appendChild(row);
+  });
+}
+$('find').oninput = $('filter').onchange = render;
+
+/* ---------- Export / Backup ---------- */
+function download(name, text, type){
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('csv').onclick = () => {
+  const cell = v => { let t = String(v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g,'""') + '"'; };
+  const rows = [['EAN','Product','Quantity','Expiry','Days left','Entry by','Last save']].concat(visible().map(i => [i.ean, i.name, i.qty, i.expiry, daysLeft(i.expiry), fixName(i.by || ''), i.savedAt ? when(i.savedAt) : '']));
+  download('archna-expiry.csv', '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv');
+};
+const dataToBlob = d => { const bin = atob(d.slice(d.indexOf(',') + 1)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); return new Blob([a], {type: 'image/jpeg'}); };
+const blobToData = blob => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error); r.readAsDataURL(blob); });
+const validItem = i => !!i && /^[\w-]{1,40}$/.test(i.id) && typeof i.at === 'string' && typeof i.kind === 'string'
+  && (!i.thumb || (typeof i.thumb === 'string' && i.thumb.startsWith('data:image/') && i.thumb.length < 20000))
+  && (i.kind === 'video' || (i.kind === 'photo' && typeof i.data === 'string' && i.data.startsWith('data:image/jpeg;base64,') && i.data.length < 600000));
+const validTask = t => !!t && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && typeof t.owner === 'string' && !!t.owner && (t.taskId === 'photo' || t.taskId === 'video') && typeof t.updatedAt === 'string'
+  && Array.isArray(t.items) && t.items.length <= (t.taskId === 'photo' ? 50 : 200) && t.items.every(i => validItem(i) && i.kind === t.taskId);
+$('backup').onclick = async () => {
+  if (!tasksReady && !confirm('Task data load nahi hua, wo Backup me nahi aayega. Phir bhi Backup lein?')) return;
+  toast('⏳ Backup ban raha hai...', 60000);
+  try {
+    const from = weekStart(), parts = ['{"items":', JSON.stringify(visible()), ',"tasks":['];
+    let first = true, photos = 0, videos = 0;
+    /* ek record ki photo ek baar me, taaki memory na bhare */
+    for (const r of [...records.values()].filter(r => mine(r) && r.date >= from && isNew(r))) {
+      const list = [];
+      for (const it of r.items) {
+        if (it.kind === 'photo') {
+          const m = await mediaGet(r.key + '|' + it.id);
+          if (m && m.blob) { list.push(Object.assign({}, it, {data: await blobToData(m.blob)})); photos++; }
+        } else { list.push(Object.assign({}, it)); videos++; } /* video ki file nahi, sirf ginti */
+      }
+      if (!list.length) continue;
+      parts.push((first ? '' : ',') + JSON.stringify(Object.assign({}, r, {items: list}))); first = false;
+    }
+    parts.push(']}');
+    download('archna-backup-' + user.code + '-' + todayISO() + '.json', new Blob(parts), 'application/json');
+    toast('✅ Backup taiyaar: ' + photos + ' photo' + (videos ? ' aur ' + videos + ' video ki ginti (video file Backup me nahi jaati).' : '.'), 9000);
+  } catch(e) { toast('⚠️ Backup nahi ban paya (' + ((e && e.name) || 'error') + ').', 8000); }
+};
+$('restore').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    const tasksIn = d && Array.isArray(d.tasks) ? d.tasks : [];
+    const fresh = tasksIn.filter(t => t && Array.isArray(t.items)), oldFormat = tasksIn.length - fresh.length;
+    const ok = d && Array.isArray(d.items) && (d.tasks === undefined || Array.isArray(d.tasks)) && d.items.every(i => i && typeof i.id === 'string' && typeof i.name === 'string' && typeof i.ean === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.expiry)) && fresh.every(validTask);
+    if (!ok) throw new Error('bad file');
+    if (!confirm('Backup ka data mevjooda list me jodein?')) return;
+    /* employee sirf apni entries restore kar sakta hai */
+    const incoming = d.items.map(i => Object.assign({}, i, {owner: ownerOf(i) || user.code}));
+    if (!incoming.every(i => mine(i) && !items.some(x => x.id === i.id && !mine(x)))) return say('⚠️ Is file me kisi aur employee ka data hai. Admin login se restore karein.');
+    const tasks = fresh.map(t => Object.assign({}, t, {key: taskKey(t.date, t.owner, t.taskId)}));
+    if (!tasks.every(mine)) return say('⚠️ Is file me kisi aur employee ke task hain. Admin login se restore karein.');
+    if (tasks.length && !tasksReady) return say('⚠️ Task data abhi load nahi hua. Dobara try karein.');
+    const ids = new Set(incoming.map(i => i.id));
+    items = items.filter(i => !ids.has(i.id)).concat(incoming);
+    const a = store(KEY, items), b = store(CAT, catalog); render();
+    let c = true, added = 0;
+    try {
+      for (const t of tasks) await enqueue(async () => {
+        const kind = t.taskId, rule = RULES[kind];
+        const old = records.get(t.key) || await dbGet(t.key) || {key: t.key, date: t.date, owner: t.owner, ownerName: t.ownerName || 'Employee', taskId: kind, items: []};
+        const have = new Set(old.items.map(i => i.id)), add = [];
+        for (const it of t.items) if (!have.has(it.id) && countOf(old, kind) + add.length < rule.max) add.push(it);
+        if (!add.length) { records.set(t.key, old); return; }
+        const ops = [];
+        const metas = add.map(it => {
+          if (kind === 'photo') { const blob = dataToBlob(it.data); ops.push(['media', 'put', {key: t.key + '|' + it.id, blob}]); return {id: it.id, kind, at: it.at, source: String(it.source || 'restore'), thumb: it.thumb || '', rack: cleanRack(it.rack), size: blob.size}; }
+          return {id: it.id, kind, at: it.at, source: String(it.source || 'restore'), size: Number(it.size) || 0, dur: Number(it.dur) || 0, type: String(it.type || ''), noFile: true};
+        });
+        const rec = Object.assign({}, old, {items: old.items.concat(metas).sort((x, y) => String(x.at).localeCompare(String(y.at))), updatedAt: new Date().toISOString()});
+        ops.push(['records', 'put', rec]);
+        await dbWrite(ops); records.set(t.key, rec); taskOwners.add(t.owner); added += add.length;
+      });
+    } catch(e) { c = false; }
+    renderTasks(); showStorage();
+    say(a && b && c ? '✅ Restore ho gaya' + (added ? ' (' + added + ' photo/video entry jodi gayi).' : '.') + (oldFormat ? ' Purane task ka data chhoda gaya.' : '') : '⚠️ Poora data browser me save nahi hua.');
+  } catch(err) { say('⚠️ Ye sahi backup file nahi hai.'); }
+};
+
+/* ---------- Daily Task: Morning photo + Video (sirf 2 task) ---------- */
+const RULES = {
+  photo: {id: 'photo', kind: 'photo', title: '🌅 Morning photo', min: 15, max: 50},
+  video: {id: 'video', kind: 'video', title: '🎬 Video', min: 1, max: Infinity}
+};
+const RULE_IDS = Object.keys(RULES), VIDEO_SECONDS = 60, VIDEO_FILE_MB = 100;
+let records = new Map(), tasksReady = false, toastTimer, dbPromise, legacyKeys = [], queue = Promise.resolve();
+const taskOwners = new Set(), loadedDays = new Set();
+const taskKey = (date, owner, id) => date + '|' + owner + '|' + id;
+const isNew = r => !!r && RULE_IDS.includes(r.taskId) && Array.isArray(r.items);
+const countOf = (rec, kind) => rec ? rec.items.filter(i => i.kind === kind).length : 0;
+const cleanRack = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+const rackKey = v => cleanRack(v).toLowerCase();
+let lastRack = '';
+const mb = b => (b / 1048576).toFixed(1) + ' MB';
+const mmss = s => pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+
+/* Photo aur video IndexedDB me alag 'media' store me (file ki tarah), taaki memory na bhare */
+function openDB(){
+  return dbPromise || (dbPromise = new Promise((ok, bad) => {
+    const r = indexedDB.open('archna_tasks_v1', 2);
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      if (!db.objectStoreNames.contains('records')) db.createObjectStore('records', {keyPath: 'key'});
+      if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', {keyPath: 'key'});
+    };
+    r.onsuccess = () => { const db = r.result; db.onclose = db.onversionchange = () => { db.close(); dbPromise = null; }; ok(db); };
+    r.onerror = () => bad(r.error);
+    r.onblocked = () => bad(new Error('Website ka doosra tab band karein.'));
+  }).catch(e => { dbPromise = null; throw e; }));
+}
+const reqP = r => new Promise((ok, bad) => { r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
+async function dbRead(name, make){ const db = await openDB(); return reqP(make(db.transaction(name).objectStore(name))); }
+const dbRange = (from, to) => dbRead('records', st => st.getAll(IDBKeyRange.bound(from + '|', to + '|￿')));
+const dbGet = key => dbRead('records', st => st.get(key));
+const dbKeys = () => dbRead('records', st => st.getAllKeys());
+const mediaGet = key => dbRead('media', st => st.get(key));
+/* ops: ['records'|'media', 'put'|'delete', value] — sab ek saath ya kuch bhi nahi */
+async function dbWrite(ops){
+  const db = await openDB();
+  return new Promise((ok, bad) => {
+    const t = db.transaction(['records', 'media'], 'readwrite');
+    ops.forEach(([store, method, v]) => t.objectStore(store)[method](v));
+    t.oncomplete = () => ok(); t.onerror = t.onabort = () => bad(t.error);
+  });
+}
+function enqueue(fn){ const run = queue.catch(() => {}).then(fn); queue = run; return run; }
+
+function weekStart(){
+  const d = new Date(); d.setDate(d.getDate() - 6);
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+}
+function remember(list){ list.forEach(r => { if (isNew(r) && !records.has(r.key)) records.set(r.key, r); }); }
+async function loadDay(date){
+  if (date >= weekStart() || loadedDays.has(date)) return;
+  remember(await dbRange(date, date)); loadedDays.add(date);
+}
+
+/* Progress 100% tabhi, jab photo (kam se kam 15) aur video (kam se kam 1) dono poore hon */
+function statusOf(date, owner){
+  const r1 = records.get(taskKey(date, owner, 'photo')), r2 = records.get(taskKey(date, owner, 'video'));
+  const p = countOf(r1, 'photo'), v = countOf(r2, 'video');
+  const ok1 = p >= RULES.photo.min, ok2 = v >= RULES.video.min, complete = ok1 && ok2;
+  const pct = complete ? 100 : Math.min(99, Math.floor((Math.min(p, RULES.photo.min) / RULES.photo.min + Math.min(v, RULES.video.min) / RULES.video.min) / 2 * 100));
+  const need = [];
+  if (!ok1) need.push((RULES.photo.min - p) + ' photo');
+  if (!ok2) need.push((RULES.video.min - v) + ' video');
+  let doneAt = '';
+  if (complete) { const a = r1.items.filter(i => i.kind === 'photo')[RULES.photo.min - 1].at, b = r2.items.filter(i => i.kind === 'video')[0].at; doneAt = a > b ? a : b; }
+  const racks = new Set(r1 ? r1.items.filter(i => i.kind === 'photo' && i.rack).map(i => rackKey(i.rack)) : []).size;
+  return {r1, r2, p, v, racks, ok1, ok2, complete, pct, doneAt, need: need.length ? need.join(' aur ') + ' baaki.' : ''};
+}
+
+function toast(t, ms){ clearTimeout(toastTimer); $('taskMsg').textContent = t; toastTimer = setTimeout(() => $('taskMsg').textContent = '', ms || 5000); }
+/* Sirf aaj ke task badle ja sakte hain */
+function stillToday(date){
+  if (date === todayISO()) return true;
+  $('taskDate').max = $('taskDate').value = todayISO(); renderTasks(); toast('📅 Din badal gaya. Aaj ke task dikh rahe hain.'); return false;
+}
+
+function addMedia(date, rule, blob, meta){
+  return enqueue(async () => {
+    if (date !== todayISO()) throw new Error('DAY');
+    const key = taskKey(date, user.code, rule.id);
+    const old = records.get(key) || {key, date, owner: user.code, ownerName: user.name, taskId: rule.id, items: []};
+    if (countOf(old, rule.kind) >= rule.max) throw new Error('MAX');
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const item = Object.assign({id, kind: rule.kind, at: new Date().toISOString(), size: blob.size}, meta);
+    const rec = Object.assign({}, old, {items: old.items.concat(item), updatedAt: item.at});
+    await dbWrite([['media', 'put', {key: key + '|' + id, blob}], ['records', 'put', rec]]);
+    records.set(key, rec); taskOwners.add(user.code);
+  });
+}
+function removeMedia(date, rule, id){
+  return enqueue(async () => {
+    if (date !== todayISO()) throw new Error('DAY');
+    const key = taskKey(date, user.code, rule.id), old = records.get(key);
+    if (!old) return;
+    const rec = Object.assign({}, old, {items: old.items.filter(i => i.id !== id), updatedAt: new Date().toISOString()});
+    await dbWrite([['media', 'delete', key + '|' + id], ['records', 'put', rec]]);
+    records.set(key, rec);
+  });
+}
+function explain(e){
+  const m = e && e.message;
+  if (m === 'DAY') return '📅 Din badal gaya. Naye din ka task shuru hoga.';
+  if (m === 'MAX') return '⚠️ Photo ki seema (' + RULES.photo.max + ') poori ho gayi.';
+  if (m === 'SPACE') return '⚠️ Phone me jagah kam hai. Kuch photo ya video hatayein, ya phone ki jagah khali karein.';
+  return '⚠️ Save nahi hua (' + ((e && e.name) || 'error') + '). Phone me jagah khali karein aur dobara try karein. Phir bhi ho to is message ka screenshot bhejein.';
+}
+async function roomFor(bytes){
+  try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e.quota && e.quota - (e.usage || 0) < bytes * 1.5 + 5e6) return false; } } catch(e) {}
+  return true;
+}
+async function showStorage(){
+  try {
+    if (!navigator.storage || !navigator.storage.estimate) return;
+    const e = await navigator.storage.estimate();
+    $('storageInfo').textContent = '💾 Is website ne lagbhag ' + Math.round((e.usage || 0) / 1048576) + ' MB jagah li hai' + (e.quota ? ' • aur lagbhag ' + Math.max(0, Math.round((e.quota - (e.usage || 0)) / 1048576)) + ' MB tak save ho sakta hai.' : '.');
+  } catch(e) {}
+}
+/* "" matlab save ho gaya, warna galti ka sandesh */
+async function saveMedia(date, rule, blob, meta){
+  try {
+    if (!(await roomFor(blob.size))) throw new Error('SPACE');
+    await addMedia(date, rule, blob, meta);
+    renderTasks(); updateCamCount(); showStorage();
+    return '';
+  } catch(e) { return explain(e); }
+}
+
+/* chhoti photo = kam memory: badi photo 720px, list ke liye thumbnail 160px */
+function canvasBlob(c, q){ return new Promise((ok, bad) => c.toBlob(b => b ? ok(b) : bad(new Error('canvas')), 'image/jpeg', q)); }
+async function encode(source, w, h){
+  const draw = max => {
+    const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    c.getContext('2d').drawImage(source, 0, 0, c.width, c.height); return c;
+  };
+  const big = draw(720), small = draw(160); /* dono abhi, taaki camera ka frame na badle */
+  const thumb = small.toDataURL('image/jpeg', .5); small.width = small.height = 0;
+  try { return {blob: await canvasBlob(big, .6), thumb}; } finally { big.width = big.height = 0; }
+}
+async function fileToPhoto(file){
+  if (window.createImageBitmap) {
+    try {
+      const bmp = await createImageBitmap(file, {resizeWidth: 720, resizeQuality: 'medium'});
+      try { return await encode(bmp, bmp.width, bmp.height); } finally { bmp.close(); }
+    } catch(e) { /* neeche wala tareeka */ }
+  }
+  const url = URL.createObjectURL(file), img = new Image();
+  try {
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = url; });
+    return await encode(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+  } finally { URL.revokeObjectURL(url); img.removeAttribute('src'); }
+}
+/* Gallery se kai photo ya video, ek-ek karke (memory ke liye) */
+async function addFiles(date, rule, files){
+  let ok = 0, bad = 0, skipped = 0, why_ = '';
+  for (let i = 0; i < files.length; i++) {
+    if (countOf(records.get(taskKey(date, user.code, rule.id)), rule.kind) >= rule.max) { skipped = files.length - i; break; }
+    toast('⏳ ' + (i + 1) + '/' + files.length + ' save ho rahi hai...', 60000);
+    let m = '';
+    try {
+      if (rule.kind === 'photo') { const r = await fileToPhoto(files[i]); m = await saveMedia(date, rule, r.blob, {thumb: r.thumb, source: 'file'}); }
+      else if (files[i].size > VIDEO_FILE_MB * 1048576) m = '⚠️ Video ' + VIDEO_FILE_MB + ' MB se bada hai.';
+      else m = await saveMedia(date, rule, files[i], {source: 'file', type: files[i].type});
+    } catch(e) { m = '⚠️ Ye file nahi khul payi.'; }
+    if (m) { bad++; why_ = m; if (/^📅/.test(m)) break; } else ok++;
+  }
+  toast((ok ? '✅ ' + ok + ' jodi gayi. ' : '') + (skipped ? skipped + ' ko seema ki wajah se chhoda gaya. ' : '') + (bad ? bad + ' nahi ho payi. ' + why_ : ''), 10000);
+}
+
+/* ---------- Camera: website ke andar, photo ke liye kholi rehti hai ---------- */
+let liveJob = null, camStream = null, camJob = null, camMode = null, camTicket = 0, camBusy = false, recorder = null, recTimer = null;
+const NO_CAMERA = 'Video phone camera se lein, camera band karein, phir "🖼️ Gallery se video" dabayein.';
+function setShoot(){
+  const b = $('camShoot');
+  if (!camJob || !camStream) { b.disabled = true; return; }
+  if (camMode === 'photo') b.disabled = camBusy || countOf(records.get(taskKey(camJob.date, user.code, 'photo')), 'photo') >= RULES.photo.max;
+  else b.disabled = false;
+}
+function updateCamCount(){
+  if (!camJob || !user) return;
+  const r = camJob.rule, n = countOf(records.get(taskKey(camJob.date, user.code, r.id)), r.kind);
+  let rn = '';
+  if (r.kind === 'photo') { const rk = rackKey($('camRack').value), rec = records.get(taskKey(camJob.date, user.code, 'photo')); if (rk) rn = ' • is rack ki: ' + (rec ? rec.items.filter(i => i.kind === 'photo' && rackKey(i.rack) === rk).length : 0); }
+  $('camCount').textContent = r.kind === 'photo' ? '📷 ' + n + ' photo' + rn + ' • kam se kam ' + r.min + ', zyada se zyada ' + r.max : '🎬 ' + n + ' video save • kam se kam ' + r.min;
+  setShoot();
+}
+function closeCamera(){
+  camTicket++;
+  if (recorder && recorder.state === 'recording') { try { recorder.stop(); } catch(e) {} } /* ab tak ki recording save hogi */
+  clearInterval(recTimer);
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = camJob = camMode = null; camBusy = false;
+  $('camVideo').srcObject = null; $('camRackBox').hidden = true; $('camera').hidden = true; $('camShoot').disabled = true; $('recTime').textContent = '';
+}
+async function openCamera(date, rule, rack){
+  if (!stillToday(date)) return;
+  if (rule.kind === 'photo') {
+    rack = cleanRack(rack || lastRack);
+    if (!rack) return toast('🗄️ Pehle Rack / Gondola ka naam likhein.', 6000);
+    lastRack = rack;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (rule.kind === 'photo') { liveJob = {date, rack}; $('liveShot').click(); return; } /* phone ka camera seedha khulega, gallery nahi */
+    return toast('⚠️ Is browser me website camera nahi chalta. ' + NO_CAMERA, 12000);
+  }
+  closeCamera(); const ticket = camTicket;
+  camJob = {date, rule}; camMode = rule.kind;
+  $('camRackBox').hidden = rule.kind !== 'photo'; if (rule.kind === 'photo') $('camRack').value = rack;
+  $('camTitle').textContent = rule.title; $('camShoot').textContent = rule.kind === 'video' ? '🔴 Record shuru karein' : '📸 Photo khinchein';
+  $('camShoot').disabled = true; updateCamCount(); $('camera').hidden = false;
+  try {
+    const video = {facingMode: {ideal: 'environment'}, width: {ideal: rule.kind === 'video' ? 960 : 1280}, height: {ideal: rule.kind === 'video' ? 540 : 720}};
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({audio: rule.kind === 'video', video}); }
+    catch(e) {
+      if (rule.kind !== 'video') throw e;
+      stream = await navigator.mediaDevices.getUserMedia({audio: false, video}); /* mic ke bina */
+      toast('ℹ️ Mic nahi mila, video bina awaaz ke record hoga.', 6000);
+    }
+    if (ticket !== camTicket) return stream.getTracks().forEach(t => t.stop());
+    camStream = stream; $('camVideo').srcObject = stream; await $('camVideo').play();
+    if (ticket === camTicket) { updateCamCount(); }
+  } catch(e) {
+    if (ticket !== camTicket) return;
+    closeCamera(); toast('⚠️ Camera nahi khula (' + e.name + '). Camera permission "Allow" karein.' + (rule.kind === 'video' ? ' Ya ' + NO_CAMERA : ''), 12000);
+  }
+}
+function pickMime(){ return ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || ''; }
+function toggleRecord(){
+  if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+  const job = camJob;
+  if (!job || !camStream) return;
+  if (!window.MediaRecorder) return toast('⚠️ Is browser me video record nahi hota. Phone camera se video lein aur "🖼️ Gallery se chunein" dabayein.', 10000);
+  const mime = pickMime(), chunks = [];
+  let rec;
+  try { rec = new MediaRecorder(camStream, Object.assign({videoBitsPerSecond: 1000000, audioBitsPerSecond: 64000}, mime ? {mimeType: mime} : {})); }
+  catch(e) { return toast('⚠️ Video record nahi ho paya (' + e.name + '). Phone camera se video lein aur "🖼️ Gallery se chunein" dabayein.', 10000); }
+  recorder = rec; const t0 = Date.now();
+  $('camShoot').textContent = '⏹ Record rokein';
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onerror = () => { try { rec.stop(); } catch(e) {} };
+  rec.onstop = async () => {
+    clearInterval(recTimer); recorder = null; $('recTime').textContent = '';
+    const dur = Math.round((Date.now() - t0) / 1000), blob = new Blob(chunks, {type: rec.mimeType || mime || 'video/webm'});
+    chunks.length = 0;
+    $('camShoot').disabled = true; $('camShoot').textContent = '⏳ Save ho raha hai...';
+    if (blob.size < 2000) toast('⚠️ Video bahut chhota tha, save nahi hua. Dobara record karein.', 8000);
+    else { const m = await saveMedia(job.date, RULES.video, blob, {source: 'camera', type: blob.type, dur}); toast(m || '✅ Video save ho gaya.', m ? 10000 : 4000); }
+    $('camShoot').textContent = '🔴 Record shuru karein'; setShoot();
+  };
+  rec.start(1000);
+  recTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $('recTime').textContent = '🔴 ' + mmss(s) + ' / ' + mmss(VIDEO_SECONDS);
+    if (s >= VIDEO_SECONDS && rec.state === 'recording') rec.stop();
+  }, 250);
+}
+$('camShoot').onclick = async () => {
+  if (!camJob || !camStream) return;
+  if (camMode === 'video') return toggleRecord();
+  const v = $('camVideo'), job = camJob;
+  if (camBusy) return;
+  if (!v.videoWidth) return toast('⏳ Camera taiyaar ho raha hai, dobara dabayein.');
+  const rack = cleanRack($('camRack').value);
+  if (!rack) { $('camRack').focus(); return toast('🗄️ Rack / Gondola ka naam likhein, phir photo khinchein.', 6000); }
+  lastRack = rack; $('camRack').value = rack;
+  camBusy = true; setShoot();
+  try {
+    const r = await encode(v, v.videoWidth, v.videoHeight);
+    const m = await saveMedia(job.date, RULES.photo, r.blob, {thumb: r.thumb, source: 'camera', rack});
+    if (m) { toast(m, 10000); if (/^📅/.test(m)) { closeCamera(); stillToday(job.date); } }
+  } catch(e) { toast('⚠️ Photo nahi ban payi. Dobara try karein.'); }
+  camBusy = false; setShoot();
+};
+$('camRack').oninput = updateCamCount;
+$('camClose').onclick = closeCamera;
+/* Fallback: website camera na chale to phone ka live camera (gallery nahi) */
+$('liveShot').onchange = async () => {
+  const f = $('liveShot').files[0], job = liveJob; $('liveShot').value = ''; liveJob = null;
+  if (!f || !job || !stillToday(job.date)) return;
+  toast('⏳ Photo save ho rahi hai...', 60000);
+  try { const r = await fileToPhoto(f); const m = await saveMedia(job.date, RULES.photo, r.blob, {thumb: r.thumb, source: 'camera', rack: job.rack}); toast(m || '✅ Photo save ho gayi (' + job.rack + ').', m ? 10000 : 4000); }
+  catch(e) { toast('⚠️ Photo nahi ban payi. Dobara try karein.'); }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden && !$('camera').hidden) closeCamera(); });
+
+/* ---------- Photo / video dekhna ---------- */
+let viewerUrl = null;
+async function openMedia(rec, item){
+  try {
+    const m = await mediaGet(rec.key + '|' + item.id);
+    if (!m || !m.blob) return toast('⚠️ Ye file is phone par nahi mili.');
+    closeViewer(); viewerUrl = URL.createObjectURL(m.blob);
+    const isVideo = item.kind === 'video';
+    $('viewerImg').hidden = isVideo; $('viewerVideo').hidden = !isVideo;
+    (isVideo ? $('viewerVideo') : $('viewerImg')).src = viewerUrl;
+    $('viewer').hidden = false;
+    if (isVideo) $('viewerVideo').play().catch(() => {});
+  } catch(e) { toast('⚠️ File khul nahi payi.'); }
+}
+function closeViewer(){
+  $('viewer').hidden = true;
+  const vv = $('viewerVideo'); vv.pause(); vv.removeAttribute('src'); vv.load(); $('viewerImg').removeAttribute('src');
+  if (viewerUrl) { URL.revokeObjectURL(viewerUrl); viewerUrl = null; }
+}
+$('viewer').onclick = e => { if (e.target.id !== 'viewerVideo') closeViewer(); };
+
+async function askRemove(date, rule, id, label){
+  if (!confirm(label + ' hatayein?')) return;
+  try { await removeMedia(date, rule, id); renderTasks(); updateCamCount(); showStorage(); } catch(e) { toast(explain(e), 8000); }
+}
+function thumbTile(rec, it, n, canEdit, date, rule){
+  const t = el('div', '', 'thumb');
+  t.setAttribute('role', 'button'); t.tabIndex = 0; t.setAttribute('aria-label', (it.rack ? it.rack + ' ' : '') + 'Photo ' + n + ' dekhein');
+  if (it.thumb) { const img = el('img'); img.alt = 'Photo ' + n; img.src = it.thumb; t.appendChild(img); } else t.textContent = '🖼️';
+  t.appendChild(el('b', String(n)));
+  t.onclick = () => openMedia(rec, it);
+  if (canEdit) {
+    const x = el('button', '✖', 'x'); x.type = 'button'; x.setAttribute('aria-label', 'Photo ' + n + ' hatayein');
+    x.onclick = ev => { ev.stopPropagation(); askRemove(date, rule, it.id, 'Photo ' + n); };
+    t.appendChild(x);
+  }
+  return t;
+}
+function videoRow(rec, it, n, canEdit, date, rule){
+  const row = el('div', '', 'vrow'), info = el('div'), act = el('div', '', 'row');
+  info.append(el('b', '🎬 Video ' + n), el('small', mb(it.size || 0) + (it.dur ? ' • ' + it.dur + ' sec' : '') + ' • ' + when(it.at) + (it.source === 'camera' ? ' • Website camera' : ' • Phone se chuna')));
+  if (it.noFile) info.appendChild(el('small', '📁 Video file is phone par nahi hai (Backup me sirf ginti aati hai)'));
+  else { const play = el('button', '▶️ Dekhein', 'alt'); play.type = 'button'; play.onclick = () => openMedia(rec, it); act.appendChild(play); }
+  if (canEdit) { const del = el('button', '🗑️', 'alt'); del.type = 'button'; del.setAttribute('aria-label', 'Video ' + n + ' hatayein'); del.onclick = () => askRemove(date, rule, it.id, 'Video ' + n); act.appendChild(del); }
+  row.append(info, act); return row;
+}
+function groups_names(list){ const m = new Map(); list.forEach(i => { const k = rackKey(i.rack); if (k && !m.has(k)) m.set(k, cleanRack(i.rack)); }); return Array.from(m.values()); }
+function mediaCard(date, rule, st){
+  const rec = rule.kind === 'photo' ? st.r1 : st.r2, list = rec ? rec.items.filter(i => i.kind === rule.kind) : [], n = list.length;
+  const done = rule.kind === 'photo' ? st.ok1 : st.ok2, canEdit = !user.admin && date === todayISO();
+  const card = el('div', '', 'task' + (done ? ' done' : ''));
+  card.dataset.id = rule.id;
+  card.appendChild(el('h3', (done ? '✅ ' : '⬜ ') + rule.title));
+  card.appendChild(el('small', rule.kind === 'photo' ? '⭐ Zaroori • kam se kam ' + rule.min + ' photo, zyada se zyada ' + rule.max + ' • live camera se, rack ke naam ke saath' : '⭐ Zaroori • kam se kam ' + rule.min + ' video, kitne bhi (ek video 1 minute tak)'));
+  const bar = el('progress'); bar.max = rule.min; bar.value = Math.min(n, rule.min); bar.setAttribute('aria-label', rule.title + ' progress'); card.appendChild(bar);
+  card.appendChild(el('small', done ? '✅ Complete • ' + n + (rule.kind === 'photo' ? ' photo' : ' video') : '❌ Incomplete • ' + n + '/' + rule.min + (rule.kind === 'photo' ? ' photo' : ' video') + ' • ' + (rule.min - n) + ' aur chahiye'));
+  if (n) {
+    if (rule.kind === 'photo') {
+      const groups = new Map();
+      list.forEach(it => { const k = rackKey(it.rack), g = groups.get(k) || {name: cleanRack(it.rack) || 'Bina naam (purani photo)', items: []}; g.items.push(it); groups.set(k, g); });
+      groups.forEach(g => {
+        card.appendChild(el('div', '🗄️ ' + g.name + ' • ' + g.items.length + ' photo', 'rackhead'));
+        const grid = el('div', '', 'thumbs'); g.items.forEach((it, k) => grid.appendChild(thumbTile(rec, it, k + 1, canEdit, date, rule))); card.appendChild(grid);
+      });
+    }
+    else list.forEach((it, k) => card.appendChild(videoRow(rec, it, k + 1, canEdit, date, rule)));
+  }
+  if (canEdit) {
+    const row = el('div', '', 'row'), full = rule.kind === 'photo' && n >= rule.max;
+    let rackIn = null;
+    if (rule.kind === 'photo') {
+      const rb = el('div', '', 'rackbox'), lb = el('label', '🗄️ Rack / Gondola ka naam (har rack ki photo alag dikhegi)'); lb.htmlFor = 'rackName';
+      rackIn = el('input'); rackIn.type = 'text'; rackIn.id = 'rackName'; rackIn.maxLength = 40; rackIn.placeholder = 'jaise Rack 1, Gondola A'; rackIn.setAttribute('list', 'rackList'); rackIn.autocomplete = 'off'; rackIn.value = lastRack;
+      rackIn.oninput = () => { lastRack = cleanRack(rackIn.value); };
+      rb.append(lb, rackIn); card.appendChild(rb);
+      const dl = $('rackList'); dl.textContent = ''; groups_names(list).forEach(nm => { const o = el('option'); o.value = nm; dl.appendChild(o); });
+    }
+    const cam = el('button', rule.kind === 'photo' ? '📸 Live camera kholein' : '🎥 Video record karein'); cam.type = 'button'; cam.disabled = full;
+    cam.onclick = () => openCamera(date, rule, rackIn ? rackIn.value : '');
+    row.appendChild(cam);
+    if (rule.kind === 'video') { /* video gallery se le sakte hain, photo nahi */
+      const label = el('label', '🖼️ Gallery se video', 'btn'), input = el('input');
+      input.type = 'file'; input.accept = 'video/*'; input.multiple = true; input.hidden = true;
+      input.onchange = () => { const files = Array.from(input.files); input.value = ''; if (files.length && stillToday(date)) addFiles(date, rule, files); };
+      label.appendChild(input); row.appendChild(label);
+    }
+    card.appendChild(row);
+    if (rule.kind === 'photo') card.appendChild(el('small', '📵 Photo sirf live camera se hi li ja sakti hai (gallery se nahi).'));
+    if (full) card.appendChild(el('small', '⚠️ ' + rule.max + ' photo poori ho gayi. Nayi photo ke liye pehle koi photo hatayein.'));
+  }
+  return card;
+}
+
+function updateBanner(){
+  const b = $('incBanner');
+  if (!user || user.admin || !tasksReady || $('tabExpiry').hidden) { b.hidden = true; return; }
+  const s = statusOf(todayISO(), user.code);
+  b.hidden = s.complete;
+  if (!s.complete) b.textContent = '❌ Aaj ka task complete nahi hai (' + s.pct + '%). ' + s.need + ' Task kholne ke liye yahan tap karein.';
+}
+function renderTasks(){
+  if (!user) return;
+  const date = $('taskDate').value || todayISO(), box = $('taskGroups'), isToday = date === todayISO();
+  box.textContent = ''; $('team').textContent = ''; $('taskCount').textContent = '';
+  if (!tasksReady) { $('taskSummary').textContent = '⏳ Task load ho rahe hain...'; $('taskBar').value = 0; $('taskStatus').className = 'status grey'; $('taskStatus').textContent = '⏳ Load ho raha hai...'; updateBanner(); return; }
+  let owner = user.code, ownerName = user.name;
+  if (user.admin) {
+    const people = new Map(allUsers().filter(u => !u.admin).map(u => [u.code, u.name]));
+    records.forEach(r => { if (r.date === date && !people.has(r.owner) && r.owner !== user.code) people.set(r.owner, String(r.ownerName || 'Employee')); });
+    const sel = $('taskPerson'), old = sel.value; sel.textContent = '';
+    let incomplete = 0;
+    people.forEach((name, code) => {
+      const o = el('option', name + ' (' + code + ')'); o.value = code; sel.appendChild(o);
+      const s = statusOf(date, code), row = el('div', '', 'emp'), see = el('button', 'Dekhein', 'alt');
+      if (!s.complete) incomplete++;
+      row.appendChild(el('span', name + ': ' + s.pct + '% • ' + s.p + ' photo (' + s.racks + ' rack) • ' + s.v + ' video • ' + (s.complete ? '✅ Complete' : '❌ Incomplete')));
+      see.type = 'button'; see.onclick = () => { sel.value = code; renderTasks(); $('taskGroups').scrollIntoView({behavior: 'smooth'}); };
+      row.appendChild(see); $('team').appendChild(row);
+    });
+    $('teamSummary').textContent = incomplete ? '❌ ' + incomplete + ' employee ka task complete nahi hai' : '✅ Sabka task complete hai';
+    sel.value = people.has(old) ? old : people.keys().next().value;
+    owner = sel.value; ownerName = people.get(owner) || '';
+  }
+  const s = statusOf(date, owner), day = new Date(utc(date)).toLocaleDateString('en-IN', {weekday: 'long', timeZone: 'UTC'});
+  const st = $('taskStatus'), who = user.admin ? ownerName : '';
+  if (s.complete) { st.className = 'status green'; st.textContent = '✅ 100% • Task complete' + (who ? ' (' + who + ')' : '') + ' • ' + when(s.doneAt); }
+  else { st.className = 'status red'; st.textContent = '❌ Incomplete • ' + (isToday ? (who ? who + ' ka aaj ka task complete nahi hai' : 'Aaj ka task complete nahi hai') : 'Is din ka task complete nahi hua') + ' (' + s.pct + '%) • ' + s.need; }
+  $('taskBar').max = 100; $('taskBar').value = s.pct;
+  $('taskSummary').textContent = day + ', ' + nice(date) + ' • ' + s.pct + '%' + (!isToday ? ' (sirf dekhne ke liye)' : '');
+  if (!user.admin) { const n = statusOf(todayISO(), user.code); $('taskCount').textContent = n.complete ? '(✅ 100%)' : '(❌ ' + n.pct + '%)'; }
+  const section = el('section', '', 'card');
+  section.appendChild(el('h2', '📋 2 task'));
+  section.append(mediaCard(date, RULES.photo, s), mediaCard(date, RULES.video, s));
+  box.appendChild(section);
+  const mineLegacy = legacyKeys.filter(k => user.admin || String(k).split('|')[1] === user.code);
+  $('legacyBox').hidden = !mineLegacy.length;
+  if (mineLegacy.length) $('legacyText').textContent = 'Is phone me ' + mineLegacy.length + ' purane task ka data hai (jaise pehle wale 13 task ki photo). Ye ab dikhta nahi aur jagah gheerta hai. Zarurat ho to pehle Backup lein.';
+  updateBanner();
+}
+
+async function initTasks(){
+  $('taskDate').max = $('taskDate').value = todayISO();
+  try { if (sessionStorage.getItem('archna_tab') === 'tasks') showTab(true); } catch(e) {}
+  $('taskPersonBox').hidden = $('teamBox').hidden = !user.admin;
+  renderTasks();
+  try {
+    const keys = await dbKeys();
+    keys.forEach(k => taskOwners.add(String(k).split('|')[1]));
+    legacyKeys = keys.filter(k => !RULE_IDS.includes(String(k).split('|')[2]));
+    remember(await dbRange(weekStart(), '9999-12-31'));
+    tasksReady = true; renderTasks(); showStorage();
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e) {}
+  } catch(e) { $('taskSummary').textContent = '⚠️ Is browser me task save nahi ho sakte. Chrome me normal (Incognito nahi) window me kholein.'; }
+}
+$('legacyClean').onclick = async () => {
+  const mineLegacy = legacyKeys.filter(k => user.admin || String(k).split('|')[1] === user.code);
+  if (!mineLegacy.length || !confirm(mineLegacy.length + ' purane task ka data (photo samet) hamesha ke liye hat jayega. Ye wapas nahi aayega. Aage badhein?')) return;
+  try {
+    await dbWrite(mineLegacy.map(k => ['records', 'delete', k]));
+    legacyKeys = legacyKeys.filter(k => !mineLegacy.includes(k)); renderTasks(); showStorage(); toast('✅ Purana data hat gaya.');
+  } catch(e) { toast('⚠️ Hata nahi paya (' + ((e && e.name) || 'error') + ').', 8000); }
+};
+function showTab(tasks){
+  $('tabTasks').hidden = !tasks; $('tabExpiry').hidden = tasks;
+  try { sessionStorage.setItem('archna_tab', tasks ? 'tasks' : 'expiry'); } catch(e) {}
+  [['btnTasks', tasks], ['btnExpiry', !tasks]].forEach(([id, on]) => { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); });
+  updateBanner();
+}
+$('btnTasks').onclick = () => showTab(true);
+$('btnExpiry').onclick = () => showTab(false);
+$('incBanner').onclick = () => showTab(true);
+$('taskDate').onchange = async () => {
+  if (!$('taskDate').value || $('taskDate').value > todayISO()) $('taskDate').value = todayISO();
+  if (tasksReady) { try { await loadDay($('taskDate').value); } catch(e) { toast('⚠️ Is din ka data load nahi hua.'); } }
+  renderTasks();
+};
+$('taskPerson').onchange = renderTasks;
+$('viewerClose').onclick = closeViewer;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeViewer(); closeCamera(); } });
+$('taskBackup').onclick = () => $('backup').onclick();
+
+/* Din badalte hi countdown apne aap update */
+let lastDay = todayISO();
+setInterval(() => {
+  if (todayISO() === lastDay) return;
+  const before = lastDay; lastDay = todayISO(); render(); updateLive();
+  if (user) { $('taskDate').max = lastDay; if ($('taskDate').value === before) $('taskDate').value = lastDay; renderTasks(); }
+}, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); updateLive(); } });
+render();
+const saved = allUsers().find(u => u.code === session());
+if (saved) enter(saved);
+</script>
+</body>
+</html>
